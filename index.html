@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://eonixnwmqpiktmcaeznf.supabase.co; img-src blob:; base-uri 'none'; form-action 'none'">
 <title>고대문화 원문 검색</title>
 <style>
 :root{--bg:#fff;--fg:#1c1c1a;--sub:#64645e;--line:#d9d9d2;--pane:#f5f5f1;--key:#8c1d2f;--mark:#ffe58a}
@@ -16,7 +17,7 @@ button:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid var(-
 .sub{color:var(--sub);font-size:14px}
 #list{list-style:none;padding:0;margin:0}#list li{border-top:1px solid var(--line);padding:14px 0}
 #list a{color:var(--key);font-weight:600;text-decoration:none}#list a:hover{text-decoration:underline}#list p{margin:4px 0 0}
-mark{background:var(--mark);color:inherit}
+u{text-decoration:underline dotted var(--key);text-underline-offset:4px}mark{background:var(--mark);color:inherit}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bar b{margin-right:auto}
 .view{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .view img{width:100%;border:1px solid var(--line);background:#fff}
@@ -39,14 +40,14 @@ h2{font-size:18px;margin:0 0 4px}h2+.sub{margin:0}h3{font-size:17px;margin:32px 
 <header id="top" hidden><h1><a href="#">고대문화 원문 검색</a></h1>
 <form id="f"><input type="search" id="q" aria-label="검색어" placeholder="예: 학생회 선거" autocomplete="off"><button>검색</button><button type="button" id="out" hidden>로그아웃</button></form>
 <div id="issues"></div></header>
-<main><p id="status" class="sub" role="status">불러오는 중</p><form id="login" hidden><p>meiro.kr 계정으로 로그인하세요.</p><label>이메일<input id="em" type="email" required autocomplete="username"></label><label>비밀번호<input id="pw" type="password" required autocomplete="current-password"></label><button>로그인</button></form>
+<main><p id="status" class="sub" role="status">불러오는 중</p><form id="login" hidden><p>meiro.kr 계정으로 로그인하세요.</p><label>이메일<input id="em" type="email" required autocomplete="username" autocapitalize="off" spellcheck="false"></label><label>비밀번호<input id="pw" type="password" required autocomplete="current-password"></label><button>로그인</button></form>
 <div id="room" hidden></div><div id="exq"></div><ol id="list"></ol><button id="more" hidden>더 보기</button>
 <section id="page" hidden><div class="bar"><b id="where"></b><button id="back">검색 결과</button><button id="prev">이전 면</button><button id="next">다음 면</button><button id="copy">출처 복사</button></div>
-<div id="here"></div><p class="sub">글자는 자동 인식한 것이라 틀린 곳이 있습니다. 인용할 때는 스캔 이미지를 기준으로 확인하세요.</p>
+<div id="here"></div><p class="sub">글자는 스캔 이미지에서 새로 읽었습니다. 점선 밑줄은 읽기가 불확실한 곳이고, 밑줄이 없어도 틀릴 수 있습니다. 인용할 때는 스캔 이미지를 기준으로 확인하세요.</p>
 <div class="view"><a id="full" target="_blank"><img id="img" alt=""></a><pre id="text"></pre></div></section></main>
 <script type="module">
 const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let X=[],E=[],I=[],T={},N={},hits=[],shown=0,terms=[];
+let U={},X=[],E=[],I=[],T={},N={},hits=[],shown=0,terms=[];
 // 공백과 줄바꿈을 무시하고 찾되, 원문 위치를 되돌릴 수 있게 색인한다.
 function norm(s){let t="",m=[];for(let i=0;i<s.length;i++){if(/\s/.test(s[i]))continue;const c=s[i].toLowerCase();t+=c.length===1?c:s[i];m.push(i)}return{t,m}}
 const printed=(d,p)=>p>=d.first&&p<=d.last&&p-d.offset>0?p-d.offset:null;
@@ -55,6 +56,7 @@ const cite=(d,p)=>{const n=printed(d,p);return`『고대문화』 ${d.no}호(${d
 function ranges(n,ts){const r=[];for(const t of ts)for(let i=n.t.indexOf(t);i>=0;i=n.t.indexOf(t,i+t.length))r.push([n.m[i],n.m[i+t.length-1]+1]);
  r.sort((a,b)=>a[0]-b[0]);const o=[];for(const x of r){const l=o[o.length-1];l&&x[0]<=l[1]?l[1]=Math.max(l[1],x[1]):o.push([...x])}return o}
 function paint(s,r,a=0,b=s.length){let o="",k=a;for(const[x,y]of r){if(y<=a||x>=b)continue;const u=Math.max(x,a),v=Math.min(y,b);o+=esc(s.slice(k,u))+"<mark>"+esc(s.slice(u,v))+"</mark>";k=v}return o+esc(s.slice(k,b))}
+function doubt(s,r,u){let o="",k=0;for(const[x,y]of u){o+=paint(s,r,k,x)+"<u>"+paint(s,r,x,y)+"</u>";k=y}return o+paint(s,r,k,s.length)}
 function params(){return new URLSearchParams(location.hash.slice(1))}
 function search(q,only){terms=q.split(/\s+/).map(x=>norm(x).t).filter(Boolean);hits=[];if(!terms.length)return;
  for(const d of I){if(only&&!only.includes(String(d.no)))continue;N[d.no].forEach((n,i)=>{if(terms.every(t=>n.t.includes(t)))hits.push([d,i+1])})}}
@@ -66,7 +68,7 @@ function render(){const u=params(),q=u.get("q")||"",only=u.get("i")?u.get("i").s
  const d=m&&I.find(x=>x.no==m[1]),p=m&&+m[2],on=!!(d&&p>=1&&p<=d.pages);$("page").hidden=!on;$("room").hidden=true;$("exq").innerHTML="";$("here").innerHTML="";$("list").innerHTML="";$("more").hidden=true;shown=0;
  if(on){$("status").textContent="";$("where").textContent=label(d,p);$("img").removeAttribute("src");$("img").alt=label(d,p)+" 스캔";const want=location.hash;S.img(`p/${d.no}/${p}.jpg`).then(s=>{if(location.hash===want){$("img").src=s;$("full").href=s}},()=>{$("status").textContent="스캔 이미지를 불러오지 못했습니다."});
   $("back").textContent=q?"검색 결과":"서재";const ex=E.filter(x=>x.no===d.no&&x.q.pdf<=p&&p<=x.q.pdf+x.q.b-x.q.a);$("here").innerHTML=ex.length?`<div class="memo"><p><b>이 면에서 뽑아 둔 발췌</b></p>${ex.map(x=>`<p><a href="#s=${encodeURIComponent(x.s.id)}">${esc(x.e.title)}</a><br>${esc(x.q.t)}</p>`).join("")}</div>`:"";
-  const s=T[d.no][p-1];$("text").innerHTML=s.trim()?paint(s,ranges(N[d.no][p-1],terms)):"인식된 글자가 없는 면입니다.";
+  const s=T[d.no][p-1];$("text").innerHTML=s.trim()?doubt(s,ranges(N[d.no][p-1],terms),U[d.no][p-1]):"인식된 글자가 없는 면입니다.";
   $("prev").disabled=p===1;$("next").disabled=p===d.pages;const go=k=>{u.set("p",d.no+"-"+k);location.hash=u};$("prev").onclick=()=>go(p-1);$("next").onclick=()=>go(p+1);
   $("back").onclick=()=>{u.delete("p");location.hash=u};$("copy").onclick=async()=>{let m="복사됨";try{await navigator.clipboard.writeText(cite(d,p))}catch{m="복사 실패"}$("copy").textContent=m;setTimeout(()=>$("copy").textContent="출처 복사",1500)};scrollTo(0,0)}
  else if(terms.length){const eh=E.filter(x=>(!only||only.includes(String(x.no)))&&terms.every(t=>x.n.includes(t)));
@@ -85,21 +87,31 @@ function covers(){document.querySelectorAll("[data-c]").forEach(i=>S.img(i.datas
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const o=b.textContent;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="복사됨"}catch{b.textContent="복사 실패"}setTimeout(()=>b.textContent=o,1500)});
 $("f").onsubmit=e=>{e.preventDefault();const u=new URLSearchParams(),c=[...document.querySelectorAll("#issues input")],s=c.filter(x=>x.checked);u.set("q",$("q").value.trim());if(s.length&&s.length<c.length)u.set("i",s.map(x=>x.value).join(","));if(location.hash==="#"+u)render();else location.hash=u};
 $("more").onclick=more;onhashchange=()=>I.length&&render();
-// 이 파일에는 원문이 없다. 자료는 비공개 저장소에 있고, 허용된 계정인지는 저장소 규칙이 판단한다.
-const LOCAL=location.hostname==="localhost",BUCKET="ref-80s";let sb;
-const S=LOCAL?{json:async p=>{const r=await fetch("../private/"+p);if(!r.ok)throw 0;return r.json()},img:async p=>"../private/"+p}
- :{json:async p=>{const{data,error}=await sb.storage.from(BUCKET).download(p);if(error)throw error;return JSON.parse(await data.text())},
-   img:async p=>{const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(p,3600);if(error)throw error;return data.signedUrl}};
-async function load(){$("status").textContent="불러오는 중";const[L,ex]=await Promise.all([S.json("data/index.json"),S.json("data/excerpts.json")]);
- await Promise.all(L.map(async d=>{T[d.no]=await S.json(`data/${d.no}.json`);N[d.no]=T[d.no].map(norm)}));I=L;X=ex;
- for(const s of X)for(const e of s.entries)for(const i of e.items)for(const q of i.quotes)E.push({s,e,q,no:i.no,n:norm([q.t,e.title,i.cite,...e.notes].join(" ")).t});
- $("issues").innerHTML=I.map(d=>`<label><input type="checkbox" value="${d.no}" checked> ${d.no}호(${d.year})</label>`).join("");$("top").hidden=false;$("login").hidden=true;$("out").hidden=LOCAL;render()}
+// 원문은 d/ 아래에 AES-256-GCM으로 암호화되어 있고, 푸는 열쇠는 도현 님의 meiro.kr 계정에만 들어 있다.
+// 다른 계정으로 로그인하면 열쇠가 없어 열리지 않는다. anon 키는 공개되는 키다.
+const AUTH="https://eonixnwmqpiktmcaeznf.supabase.co/auth/v1/",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvbml4bndtcXBpa3RtY2Flem5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3MjU3OTMsImV4cCI6MjEwODMwMTc5M30.2N_5RvUGwQUrBYEwq2EvuAoYTqa8faA9bWf2ZdDmB2U",SLOT="ref80s-session",enc=s=>new TextEncoder().encode(s);let key,loc,urls=new Map();
+async function auth(path,method,body,token){const r=await fetch(AUTH+path,{method,headers:{apikey:ANON,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},body:body&&JSON.stringify(body)});
+ if(!r.ok)throw r.status;return r.status===204?null:r.json()}
+async function derive(code){const c=code.toUpperCase().replace(/[^A-Z2-7]/g,"");const k=await crypto.subtle.importKey("raw",enc(c),"HKDF",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:enc("80s-reference/v1"),info:enc("aes-256-gcm")},k,{name:"AES-GCM",length:256},false,["decrypt"])}
+const unseal=(k,b,aad)=>crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12),additionalData:enc(aad)},k,b.slice(12));
+const S={img(p){if(!urls.has(p)){const j=(async()=>{const[,no,n]=p.match(/^p\/(\d+)\/(\d+)/),[f,o,l]=loc[no][n-1];
+ const r=await fetch(`d/${String(f).padStart(2,"0")}.bin`,{headers:{Range:`bytes=${o}-${o+l-1}`}});if(!r.ok)throw 0;let b=await r.arrayBuffer();if(r.status===200)b=b.slice(o,o+l);
+ return URL.createObjectURL(new Blob([await unseal(key,b,`p/${no}/${n}`)],{type:"image/jpeg"}))})();j.catch(()=>urls.delete(p));urls.set(p,j)}return urls.get(p)}};
 function ask(m){$("login").hidden=false;$("status").textContent=m||""}
-$("login").onsubmit=async e=>{e.preventDefault();$("status").textContent="로그인하는 중";const{error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});$("pw").value="";
- if(error)return ask("로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.");open()};
-$("out").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.replace(location.pathname)};
-async function open(){try{await load()}catch{if(LOCAL)return void($("status").textContent="자료를 불러오지 못했습니다.");ask("자료를 불러오지 못했습니다. 이 계정에 열람 권한이 없거나 연결에 문제가 있습니다.")}}
-if(LOCAL)open();else try{const{createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
- sb=createClient("https://eonixnwmqpiktmcaeznf.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvbml4bndtcXBpa3RtY2Flem5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3MjU3OTMsImV4cCI6MjEwODMwMTc5M30.2N_5RvUGwQUrBYEwq2EvuAoYTqa8faA9bWf2ZdDmB2U",{auth:{persistSession:true}});
- const{data}=await sb.auth.getSession();data.session?open():ask()}catch{$("status").textContent="로그인 기능을 불러오지 못했습니다. 새로고침해 주세요."}
+// 처음 한 번만: 주소 끝 #k=열쇠 로 열고 로그인하면 열쇠를 그 계정에 넣는다. # 뒤는 서버로 전송되지 않는다.
+let fresh=(/^#k=([A-Za-z2-7-]+)$/.exec(location.hash)||[])[1];if(fresh)history.replaceState(null,"",location.pathname);
+async function unlock(code){let b;try{const r=await fetch("d/00.bin");if(!r.ok)throw 0;b=await r.arrayBuffer()}catch{throw"자료를 내려받지 못했습니다. 잠시 뒤 다시 시도해 주세요."}
+ try{const k=await derive(code);return[k,await unseal(k,b,"main")]}catch{throw"열쇠가 맞지 않아 자료를 풀지 못했습니다."}}
+async function open(s){$("status").textContent="불러오는 중";localStorage.setItem(SLOT,s.refresh_token);
+ try{const code=fresh||(s.user.user_metadata||{}).ref80s;if(!code)return ask("이 계정에는 열람 권한이 없습니다.");
+  const[k,m]=await unlock(code);if(fresh){try{await auth("user","PUT",{data:{ref80s:fresh}},s.access_token)}catch{throw"열쇠를 계정에 저장하지 못했습니다. 같은 파일로 다시 열어 주세요."}fresh=null}
+ const D=JSON.parse(await new Response(new Blob([m]).stream().pipeThrough(new DecompressionStream("gzip"))).text());key=k;loc=D.loc;
+ for(const d of D.index){T[d.no]=D.text[d.no].t;U[d.no]=D.text[d.no].u;N[d.no]=T[d.no].map(norm)}I=D.index;X=D.excerpts;
+ for(const s of X)for(const e of s.entries)for(const i of e.items)for(const q of i.quotes)E.push({s,e,q,no:i.no,n:norm([q.t,e.title,i.cite,...e.notes].join(" ")).t});
+ $("issues").innerHTML=I.map(d=>`<label><input type="checkbox" value="${d.no}" checked> ${d.no}호(${d.year})</label>`).join("");$("top").hidden=false;$("login").hidden=true;$("out").hidden=false;render()}catch(e){ask(typeof e==="string"?e:"자료를 열지 못했습니다. 새로고침해 주세요.")}}
+$("login").onsubmit=async e=>{e.preventDefault();$("status").textContent="로그인하는 중";const p=$("pw").value;$("pw").value="";let s;
+ try{s=await auth("token?grant_type=password","POST",{email:$("em").value.trim(),password:p})}catch(x){return ask(x===400?"로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.":"로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")}open(s)};
+$("out").onclick=()=>{localStorage.removeItem(SLOT);location.replace(location.pathname)};
+if(!isSecureContext)location.replace(location.href.replace(/^http:/,"https:"));else{const t=localStorage.getItem(SLOT);if(!t||fresh)ask(fresh?"처음 한 번만 로그인하면 이 계정에 열쇠가 저장됩니다.":"");else try{$("status").textContent="불러오는 중";open(await auth("token?grant_type=refresh_token","POST",{refresh_token:t}))}catch(x){if(x===400||x===401||x===403)localStorage.removeItem(SLOT);ask("다시 로그인해 주세요.")}}
 </script></body></html>
