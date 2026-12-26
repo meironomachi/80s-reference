@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>고대문화 원문 검색</title>
+<style>
+:root{--bg:#fff;--fg:#1c1c1a;--sub:#64645e;--line:#d9d9d2;--pane:#f5f5f1;--key:#8c1d2f;--mark:#ffe58a}
+@media(prefers-color-scheme:dark){:root{--bg:#191918;--fg:#ecece6;--sub:#a3a39b;--line:#3a3a36;--pane:#232321;--key:#f0909f;--mark:#6b5600}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+a{color:var(--key)}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header,main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0 0 12px}h1 a{color:inherit;text-decoration:none}
+form{display:flex;gap:8px}input[type=search]{flex:1;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--pane);color:var(--fg);cursor:pointer}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid var(--key);outline-offset:2px}
+#issues{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:15px}
+.sub{color:var(--sub);font-size:14px}
+#list{list-style:none;padding:0;margin:0}#list li{border-top:1px solid var(--line);padding:14px 0}
+#list a{color:var(--key);font-weight:600;text-decoration:none}#list a:hover{text-decoration:underline}#list p{margin:4px 0 0}
+mark{background:var(--mark);color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bar b{margin-right:auto}
+.view{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.view img{width:100%;border:1px solid var(--line);background:#fff}
+#text{white-space:pre-wrap;background:var(--pane);padding:16px;border-radius:6px;margin:0;font:inherit}
+.shelf{display:flex;flex-wrap:wrap;gap:0 6px;align-items:flex-end;margin:0 0 34px;padding:0;list-style:none}
+.shelf li{border-bottom:12px solid #7a5533;padding:14px 3px 0;margin:0 -3.5px 14px;flex:0 0 auto;display:flex;align-items:flex-end}
+.shelf:after{content:"";flex:1;align-self:flex-end;border-bottom:12px solid #7a5533;margin:0 0 14px -3px}
+.shelf a{display:flex;color:#fff;text-decoration:none}.shelf a:hover{transform:translateY(-6px)}
+.spine{height:240px;flex-direction:column;align-items:center;padding:10px 0;border-radius:3px 3px 0 0;background:var(--c);overflow:hidden}
+.spine b{font-size:15px;line-height:1.2}.spine span{writing-mode:vertical-rl;flex:1;min-height:0;padding:10px 0;font-size:15px;line-height:1.3;overflow:hidden}.spine small{font-size:13px}
+.cover{flex-direction:column}.cover img{height:230px;width:auto;display:block;background:var(--pane)}.shelf .cover{color:var(--fg);font-size:14px}.cover span{padding-bottom:6px}
+h2{font-size:18px;margin:0 0 4px}h2+.sub{margin:0}h3{font-size:17px;margin:32px 0 8px}
+.item{margin:0 0 18px}.cite{font-size:15px;font-weight:600;margin:0}blockquote{margin:8px 0;padding:0 0 0 14px;border-left:3px solid var(--line);max-width:46em}blockquote p{margin:0}
+.memo{background:var(--pane);border-radius:6px;padding:10px 14px;max-width:48em;font-size:15px}.memo p{margin:4px 0}
+.act{display:flex;gap:14px;font-size:14px}.act a,.act button{color:var(--key);background:none;border:0;padding:0;font-size:14px;text-decoration:underline}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:15px;margin:10px 0}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top;min-width:90px}
+#login{max-width:360px;flex-direction:column}#login label{display:flex;flex-direction:column}#login input{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+@media(max-width:800px){.view{grid-template-columns:1fr}}
+</style></head><body>
+<header id="top" hidden><h1><a href="#">고대문화 원문 검색</a></h1>
+<form id="f"><input type="search" id="q" aria-label="검색어" placeholder="예: 학생회 선거" autocomplete="off"><button>검색</button><button type="button" id="out" hidden>로그아웃</button></form>
+<div id="issues"></div></header>
+<main><p id="status" class="sub" role="status">불러오는 중</p><form id="login" hidden><p>meiro.kr 계정으로 로그인하세요.</p><label>이메일<input id="em" type="email" required autocomplete="username"></label><label>비밀번호<input id="pw" type="password" required autocomplete="current-password"></label><button>로그인</button></form>
+<div id="room" hidden></div><div id="exq"></div><ol id="list"></ol><button id="more" hidden>더 보기</button>
+<section id="page" hidden><div class="bar"><b id="where"></b><button id="back">검색 결과</button><button id="prev">이전 면</button><button id="next">다음 면</button><button id="copy">출처 복사</button></div>
+<div id="here"></div><p class="sub">글자는 자동 인식한 것이라 틀린 곳이 있습니다. 인용할 때는 스캔 이미지를 기준으로 확인하세요.</p>
+<div class="view"><a id="full" target="_blank"><img id="img" alt=""></a><pre id="text"></pre></div></section></main>
+<script type="module">
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let X=[],E=[],I=[],T={},N={},hits=[],shown=0,terms=[];
+// 공백과 줄바꿈을 무시하고 찾되, 원문 위치를 되돌릴 수 있게 색인한다.
+function norm(s){let t="",m=[];for(let i=0;i<s.length;i++){if(/\s/.test(s[i]))continue;const c=s[i].toLowerCase();t+=c.length===1?c:s[i];m.push(i)}return{t,m}}
+const printed=(d,p)=>p>=d.first&&p<=d.last&&p-d.offset>0?p-d.offset:null;
+const label=(d,p)=>{const n=printed(d,p);return`고대문화 ${d.no}호(${d.year}) `+(n?`${n}쪽`:"쪽수 미확인")+`, PDF ${p}면`};
+const cite=(d,p)=>{const n=printed(d,p);return`『고대문화』 ${d.no}호(${d.year}), `+(n?`${n}쪽`:`쪽수 미확인(PDF ${p}면)`)};
+function ranges(n,ts){const r=[];for(const t of ts)for(let i=n.t.indexOf(t);i>=0;i=n.t.indexOf(t,i+t.length))r.push([n.m[i],n.m[i+t.length-1]+1]);
+ r.sort((a,b)=>a[0]-b[0]);const o=[];for(const x of r){const l=o[o.length-1];l&&x[0]<=l[1]?l[1]=Math.max(l[1],x[1]):o.push([...x])}return o}
+function paint(s,r,a=0,b=s.length){let o="",k=a;for(const[x,y]of r){if(y<=a||x>=b)continue;const u=Math.max(x,a),v=Math.min(y,b);o+=esc(s.slice(k,u))+"<mark>"+esc(s.slice(u,v))+"</mark>";k=v}return o+esc(s.slice(k,b))}
+function params(){return new URLSearchParams(location.hash.slice(1))}
+function search(q,only){terms=q.split(/\s+/).map(x=>norm(x).t).filter(Boolean);hits=[];if(!terms.length)return;
+ for(const d of I){if(only&&!only.includes(String(d.no)))continue;N[d.no].forEach((n,i)=>{if(terms.every(t=>n.t.includes(t)))hits.push([d,i+1])})}}
+function more(){const h=hits.slice(shown,shown+50);shown+=h.length;const q=params();
+ $("list").insertAdjacentHTML("beforeend",h.map(([d,p])=>{const s=T[d.no][p-1],r=ranges(N[d.no][p-1],terms),c=r[0][0],a=Math.max(0,c-90),b=Math.min(s.length,c+190);q.set("p",d.no+"-"+p);
+ return`<li><a href="#${esc(q.toString())}">${label(d,p)}</a> <span class="sub">${r.length}곳</span><p>${a?"… ":""}${paint(s,r,a,b)}${b<s.length?" …":""}</p></li>`}).join(""));$("more").hidden=shown>=hits.length}
+function render(){const u=params(),q=u.get("q")||"",only=u.get("i")?u.get("i").split(","):null,m=/^(\d+)-(\d+)$/.exec(u.get("p")||"");
+ $("q").value=q;document.querySelectorAll("#issues input").forEach(c=>c.checked=!only||only.includes(c.value));search(q,only);
+ const d=m&&I.find(x=>x.no==m[1]),p=m&&+m[2],on=!!(d&&p>=1&&p<=d.pages);$("page").hidden=!on;$("room").hidden=true;$("exq").innerHTML="";$("here").innerHTML="";$("list").innerHTML="";$("more").hidden=true;shown=0;
+ if(on){$("status").textContent="";$("where").textContent=label(d,p);$("img").removeAttribute("src");$("img").alt=label(d,p)+" 스캔";const want=location.hash;S.img(`p/${d.no}/${p}.jpg`).then(s=>{if(location.hash===want){$("img").src=s;$("full").href=s}},()=>{$("status").textContent="스캔 이미지를 불러오지 못했습니다."});
+  $("back").textContent=q?"검색 결과":"서재";const ex=E.filter(x=>x.no===d.no&&x.q.pdf<=p&&p<=x.q.pdf+x.q.b-x.q.a);$("here").innerHTML=ex.length?`<div class="memo"><p><b>이 면에서 뽑아 둔 발췌</b></p>${ex.map(x=>`<p><a href="#s=${encodeURIComponent(x.s.id)}">${esc(x.e.title)}</a><br>${esc(x.q.t)}</p>`).join("")}</div>`:"";
+  const s=T[d.no][p-1];$("text").innerHTML=s.trim()?paint(s,ranges(N[d.no][p-1],terms)):"인식된 글자가 없는 면입니다.";
+  $("prev").disabled=p===1;$("next").disabled=p===d.pages;const go=k=>{u.set("p",d.no+"-"+k);location.hash=u};$("prev").onclick=()=>go(p-1);$("next").onclick=()=>go(p+1);
+  $("back").onclick=()=>{u.delete("p");location.hash=u};$("copy").onclick=async()=>{let m="복사됨";try{await navigator.clipboard.writeText(cite(d,p))}catch{m="복사 실패"}$("copy").textContent=m;setTimeout(()=>$("copy").textContent="출처 복사",1500)};scrollTo(0,0)}
+ else if(terms.length){const eh=E.filter(x=>(!only||only.includes(String(x.no)))&&terms.every(t=>x.n.includes(t)));
+  $("exq").innerHTML=eh.length?`<h2>소특집 발췌</h2>${eh.map(x=>`<div class="item"><p class="cite"><a href="#s=${encodeURIComponent(x.s.id)}">${esc(x.e.title)}</a></p>${quote(x)}</div>`).join("")}${hits.length?"<h2>원문</h2>":""}`:"";$("status").textContent=hits.length?`발췌 ${eh.length}건, 원문 ${hits.length}개 면에서 찾았습니다.`:"원문에서 찾은 내용이 없습니다. 글자 인식 오류일 수 있으니 더 짧은 낱말이나 다른 표기로도 찾아보세요.";more()}
+ else{const s=X.find(x=>x.id===u.get("s"));$("room").hidden=false;$("status").textContent="";$("room").innerHTML=s?section(s):library();if(!s)covers();scrollTo(0,0)}}
+const tone={1:"#8c1d2f",2:"#1f4e79",3:"#2f6b4a",4:"#7a4a12",5:"#5b3a78"};
+const mark=s=>{const r=ranges(norm(s),terms);return paint(s,r)};
+function quote(x){const q=x.q,d=I.find(i=>i.no===x.no);return`<blockquote><p>${mark(q.t)} ${q.ref?`<span class="sub">${esc(q.ref)}</span>`:""}</p><div class="act">${q.pdf?`<a href="#p=${d.no}-${q.pdf}">스캔 보기 (${d.no}호 ${q.a}쪽)</a>`:""}<button type="button" data-copy="${esc(q.t+(q.ref?" "+q.ref:""))}">인용문 복사</button></div></blockquote>`}
+const table=t=>`<div class="scroll"><table>${t.map((r,i)=>`<tr>${r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join("")}</tr>`).join("")}</table></div>`;
+function section(s){return`<p><a href="#">서재로</a></p><h2>${esc(s.title)}</h2>${s.intro.map(t=>`<p>${esc(t)}</p>`).join("")}${s.tables.map(table).join("")}`+
+ s.entries.map(e=>`<h3>${esc(e.title)}</h3>${e.items.map(i=>`<div class="item"><p class="cite">${esc(i.cite)}</p>${i.quotes.map(q=>quote({q,no:i.no})).join("")}</div>`).join("")}${e.tables.map(table).join("")}${e.notes.length?`<div class="memo">${e.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}`).join("")}
+function library(){const n=s=>s.entries.reduce((a,e)=>a+e.items.reduce((b,i)=>b+i.quotes.length,0),0);
+ return`<h2>소특집 발췌</h2><p class="sub">미리 골라 둔 대목을 목차 순서로 꽂았습니다. 두꺼울수록 발췌가 많습니다.</p><ul class="shelf">${X.map(s=>{const k=n(s),num=/^\d/.test(s.id),t=num?s.title.slice(s.id.length).trim():s.title;return`<li><a class="spine" style="--c:${tone[s.id[0]]||"#4d4d48"};width:${Math.round(42+Math.min(k,50)*.7)}px" href="#s=${encodeURIComponent(s.id)}" title="${esc(s.title)}"><b>${num?esc(s.id):""}</b><span>${esc(t)}</span><small>${k||""}</small></a></li>`}).join("")}</ul>
+ <h2>고대문화 예전 호</h2><p class="sub">${I.length}개 호, ${I.reduce((a,d)=>a+d.pages,0).toLocaleString()}개 면</p><ul class="shelf">${I.map(d=>`<li><a class="cover" href="#p=${d.no}-1"><span>${d.no}호(${d.year})</span><img data-c="p/${d.no}/1.jpg" alt="고대문화 ${d.no}호 표지"></a></li>`).join("")}</ul>`}
+function covers(){document.querySelectorAll("[data-c]").forEach(i=>S.img(i.dataset.c).then(s=>i.src=s,()=>{}))}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const o=b.textContent;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="복사됨"}catch{b.textContent="복사 실패"}setTimeout(()=>b.textContent=o,1500)});
+$("f").onsubmit=e=>{e.preventDefault();const u=new URLSearchParams(),c=[...document.querySelectorAll("#issues input")],s=c.filter(x=>x.checked);u.set("q",$("q").value.trim());if(s.length&&s.length<c.length)u.set("i",s.map(x=>x.value).join(","));if(location.hash==="#"+u)render();else location.hash=u};
+$("more").onclick=more;onhashchange=()=>I.length&&render();
+// 이 파일에는 원문이 없다. 자료는 비공개 저장소에 있고, 허용된 계정인지는 저장소 규칙이 판단한다.
+const LOCAL=location.hostname==="localhost",BUCKET="ref-80s";let sb;
+const S=LOCAL?{json:async p=>{const r=await fetch("../private/"+p);if(!r.ok)throw 0;return r.json()},img:async p=>"../private/"+p}
+ :{json:async p=>{const{data,error}=await sb.storage.from(BUCKET).download(p);if(error)throw error;return JSON.parse(await data.text())},
+   img:async p=>{const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(p,3600);if(error)throw error;return data.signedUrl}};
+async function load(){$("status").textContent="불러오는 중";const[L,ex]=await Promise.all([S.json("data/index.json"),S.json("data/excerpts.json")]);
+ await Promise.all(L.map(async d=>{T[d.no]=await S.json(`data/${d.no}.json`);N[d.no]=T[d.no].map(norm)}));I=L;X=ex;
+ for(const s of X)for(const e of s.entries)for(const i of e.items)for(const q of i.quotes)E.push({s,e,q,no:i.no,n:norm([q.t,e.title,i.cite,...e.notes].join(" ")).t});
+ $("issues").innerHTML=I.map(d=>`<label><input type="checkbox" value="${d.no}" checked> ${d.no}호(${d.year})</label>`).join("");$("top").hidden=false;$("login").hidden=true;$("out").hidden=LOCAL;render()}
+function ask(m){$("login").hidden=false;$("status").textContent=m||""}
+$("login").onsubmit=async e=>{e.preventDefault();$("status").textContent="로그인하는 중";const{error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});$("pw").value="";
+ if(error)return ask("로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.");open()};
+$("out").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.replace(location.pathname)};
+async function open(){try{await load()}catch{if(LOCAL)return void($("status").textContent="자료를 불러오지 못했습니다.");ask("자료를 불러오지 못했습니다. 이 계정에 열람 권한이 없거나 연결에 문제가 있습니다.")}}
+if(LOCAL)open();else try{const{createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
+ sb=createClient("https://eonixnwmqpiktmcaeznf.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvbml4bndtcXBpa3RtY2Flem5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3MjU3OTMsImV4cCI6MjEwODMwMTc5M30.2N_5RvUGwQUrBYEwq2EvuAoYTqa8faA9bWf2ZdDmB2U",{auth:{persistSession:true}});
+ const{data}=await sb.auth.getSession();data.session?open():ask()}catch{$("status").textContent="로그인 기능을 불러오지 못했습니다. 새로고침해 주세요."}
+</script></body></html>
