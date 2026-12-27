@@ -27,6 +27,11 @@ mark{background:rgba(255,212,0,.45);color:inherit;border-radius:2px}
 .memo{background:var(--muted);border-radius:10px;padding:12px 16px;margin:16px 0;font-size:14px}.memo p{margin:4px 0}.memo a{color:var(--primary)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;margin:12px 0}td,th{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top;min-width:90px}th{background:var(--muted)}
 #more{display:flex;margin:24px auto}
+#tree{--nl:light-dark(#0b56a4,#7db6f5);--un:light-dark(#222,#e6e3dc);--lf:light-dark(#c4161c,#ff8079);--pt:light-dark(#7a3d91,#cf9be4);--ci:light-dark(#7a5600,#e0b75a);--nlb:light-dark(#edf4fc,#1b2a3d);--unb:light-dark(#f4f4f4,#29292c);--lfb:light-dark(#fdeeee,#3a2223);--ptb:light-dark(#f6eff9,#32253a);--cib:light-dark(#fbf4e2,#352c18)}
+#tree>h2{font-size:26px;font-weight:800;margin-bottom:12px}#tree>h3{font-size:18px;margin:32px 0 8px}
+.keys,.zoom{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;margin:12px 0}.zoom{gap:8px}.keys span{display:flex;align-items:center;gap:8px}.keys svg{width:44px;height:12px;flex:none}
+.map{overflow:auto;max-height:80vh;border:1px solid var(--border);border-radius:var(--radius)}.map svg{display:block}.map text{font-family:inherit;fill:var(--fg)}.nd{cursor:pointer}.nd:hover rect{stroke-width:3.5}
+#nd{width:min(640px,calc(100vw - 32px));max-height:80vh;overflow:auto}#nd h2{padding-right:64px;margin-bottom:12px}#nd h2 small{display:block;font-size:13px;font-weight:500;color:var(--muted-fg)}
 @media(max-width:800px){.view{grid-template-columns:1fr}}
 </style>
 <script>
@@ -47,13 +52,14 @@ mark{background:rgba(255,212,0,.45);color:inherit;border-radius:2px}
 <nav class="tabs" aria-label="서재 메뉴"><a href="#" id="t-room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 6l4 14M3 20h18"/></svg>서재</a><a href="#q=" id="t-find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>원문 검색</a></nav>
 <div id="finder"><form class="search" id="f"><input class="input" type="search" id="q" aria-label="검색어" placeholder="낱말로 찾기 (예: 학생회 선거)" autocomplete="off"><button class="btn primary">검색</button></form><div id="issues"></div></div>
 <p id="status" class="muted" role="status"></p>
-<div id="room" hidden></div><div id="exq"></div><ul id="list" class="results"></ul><button class="btn outline" id="more" hidden>더 보기</button>
+<div id="room" hidden></div><section id="tree" hidden></section><div id="exq"></div><ul id="list" class="results"></ul><button class="btn outline" id="more" hidden>더 보기</button>
 <section id="page" hidden><a class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span id="backto"></span></a><div class="page-head"><h2 id="where"></h2><button class="btn outline sm" id="prev">이전 면</button><button class="btn outline sm" id="next">다음 면</button><button class="btn primary sm" id="copy">출처 복사</button></div>
 <div id="here"></div><p class="muted small">글자는 스캔 이미지에서 새로 읽었습니다. 점선 밑줄은 읽기가 불확실한 곳이고, 밑줄이 없어도 틀릴 수 있습니다. 인용할 때는 스캔 이미지를 기준으로 확인하세요.</p>
 <div class="view"><a id="full" target="_blank"><img id="img" alt=""></a><pre id="text" class="paper"></pre></div></section></main>
+<dialog id="nd" aria-label="상자 설명"><button class="btn ghost sm dialog-close" type="button">닫기</button><div id="ndb"></div></dialog>
 <script type="module">
 const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let U={},X=[],E=[],I=[],T={},N={},hits=[],shown=0,terms=[];
+let G=null,U={},X=[],E=[],I=[],T={},N={},hits=[],shown=0,terms=[];
 // 공백과 줄바꿈을 무시하고 찾되, 원문 위치를 되돌릴 수 있게 색인한다.
 function norm(s){let t="",m=[];for(let i=0;i<s.length;i++){if(/\s/.test(s[i]))continue;const c=s[i].toLowerCase();t+=c.length===1?c:s[i];m.push(i)}return{t,m}}
 const printed=(d,p)=>p>=d.first&&p<=d.last&&p-d.offset>0?p-d.offset:null;
@@ -71,7 +77,7 @@ function more(){const h=hits.slice(shown,shown+50);shown+=h.length;const q=param
  return`<li><a class="hit" href="#${esc(q.toString())}">${label(d,p)}</a> <span class="muted small">${r.length}곳</span><p>${a?"… ":""}${paint(s,r,a,b)}${b<s.length?" …":""}</p></li>`}).join(""));$("more").hidden=shown>=hits.length}
 function render(){const u=params(),fq=u.has("q"),q=u.get("q")||"",only=u.get("i")?u.get("i").split(","):null,m=/^(\d+)-(\d+)$/.exec(u.get("p")||"");
  $("q").value=q;document.querySelectorAll("#issues input").forEach(c=>c.checked=!only||only.includes(c.value));search(q,only);
- const d=m&&I.find(x=>x.no==m[1]),p=m&&+m[2],on=!!(d&&p>=1&&p<=d.pages);$("page").hidden=!on;$("finder").hidden=on;for(const[t,c]of[["t-room",!fq],["t-find",fq]])c?$(t).setAttribute("aria-current","page"):$(t).removeAttribute("aria-current");$("room").hidden=true;$("exq").innerHTML="";$("here").innerHTML="";$("list").innerHTML="";$("more").hidden=true;shown=0;
+ const d=m&&I.find(x=>x.no==m[1]),p=m&&+m[2],on=!!(d&&p>=1&&p<=d.pages);$("page").hidden=!on;$("finder").hidden=on;for(const[t,c]of[["t-room",!fq],["t-find",fq]])c?$(t).setAttribute("aria-current","page"):$(t).removeAttribute("aria-current");$("room").hidden=true;$("tree").hidden=true;if($("nd").open)$("nd").close();$("exq").innerHTML="";$("here").innerHTML="";$("list").innerHTML="";$("more").hidden=true;shown=0;
  if(on){$("status").textContent="";$("where").textContent=label(d,p);$("img").removeAttribute("src");$("img").alt=label(d,p)+" 스캔";const want=location.hash;S.img(`p/${d.no}/${p}.jpg`).then(s=>{if(location.hash===want){$("img").src=s;$("full").href=s}},()=>{$("status").textContent="스캔 이미지를 불러오지 못했습니다."});
   $("backto").textContent=q?"검색 결과":"서재";const ex=E.filter(x=>x.no===d.no&&x.q.pdf<=p&&p<=x.q.pdf+x.q.b-x.q.a);$("here").innerHTML=ex.length?`<div class="memo"><p><b>이 면에서 뽑아 둔 발췌</b></p>${ex.map(x=>`<p><a href="#s=${encodeURIComponent(x.s.id)}">${esc(x.e.title)}</a><br>${esc(x.q.t)}</p>`).join("")}</div>`:"";
   const s=T[d.no][p-1];$("text").innerHTML=s.trim()?doubt(s,ranges(N[d.no][p-1],terms),U[d.no][p-1]):"인식된 글자가 없는 면입니다.";
@@ -80,6 +86,7 @@ function render(){const u=params(),fq=u.has("q"),q=u.get("q")||"",only=u.get("i"
  else if(terms.length){const eh=E.filter(x=>(!only||only.includes(String(x.no)))&&terms.every(t=>x.n.includes(t)));
   $("exq").innerHTML=eh.length?`<section class="shelf-row"><h2>소특집 발췌 <span class="muted">${eh.length}</span></h2>${eh.map(x=>`<div class="item"><p class="cite"><a href="#s=${encodeURIComponent(x.s.id)}">${esc(x.e.title)}</a></p>${quote(x)}</div>`).join("")}</section>${hits.length?`<section class="shelf-row" style="margin:0"><h2 style="margin:0">원문 <span class="muted">${hits.length}</span></h2></section>`:""}`:"";$("status").textContent=hits.length?`발췌 ${eh.length}건, 원문 ${hits.length}개 면에서 찾았습니다.`:"원문에서 찾은 내용이 없습니다. 글자 인식 오류일 수 있으니 더 짧은 낱말이나 다른 표기로도 찾아보세요.";more()}
  else if(fq){$("status").textContent="호를 고르고 낱말을 입력하세요. 띄어쓰기는 무시하고 찾습니다.";$("q").focus()}
+ else if(G&&u.has("g"))tree();
  else{const s=X.find(x=>x.id===u.get("s"));$("room").hidden=false;$("status").textContent="";$("room").innerHTML=s?section(s):library();if(!s)covers();scrollTo(0,0)}}
 const hue={1:224,2:200,3:160,4:28,5:270,6:340};
 const mark=s=>{const r=ranges(norm(s),terms);return paint(s,r)};
@@ -88,8 +95,34 @@ const table=t=>`<div class="scroll"><table>${t.map((r,i)=>`<tr>${r.map(c=>i?`<td
 function section(s){return`<a class="back" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>서재</a><div class="excerpt"><h2>${esc(s.title)}</h2>${s.intro.map(t=>`<p>${esc(t)}</p>`).join("")}${s.tables.map(table).join("")}`+
  s.entries.map(e=>`<h3>${esc(e.title)}</h3>${e.items.map(i=>`<div class="item"><p class="cite">${esc(i.cite)}</p><div class="hl-list">${i.quotes.map(q=>quote({q,no:i.no})).join("")}</div></div>`).join("")}${e.tables.map(table).join("")}${e.notes.length?`<div class="memo">${e.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}`).join("")+"</div>"}
 function library(){const n=s=>s.entries.reduce((a,e)=>a+e.items.reduce((b,i)=>b+i.quotes.length,0),0);
- return`<section class="shelf-year"><h2>소특집 발췌 <span class="muted">${E.length}건</span></h2><ul class="shelf">${X.map(s=>{const k=n(s),num=/^\d/.test(s.id),t=num?s.title.slice(s.id.length).trim():s.title;return`<li><a href="#s=${encodeURIComponent(s.id)}" title="${esc(s.title)}"><span class="cover"><span class="cover-ph" style="--h:${hue[s.id[0]]??0}${num?"":";filter:grayscale(1)"}"><b>${esc(t)}</b><small>${k?`발췌 ${k}건`:""}</small></span></span><span class="shelf-title">${num?esc(s.id)+" ":""}${esc(t)}</span></a></li>`}).join("")}</ul></section>
+ return`<section class="shelf-year"><h2>소특집 발췌 <span class="muted">${E.length}건</span></h2><ul class="shelf">${G?`<li><a href="#g="><span class="cover"><span class="cover-ph" style="--h:0"><b>${esc(G.title)}</b><small>상자 ${G.nodes.length}개</small></span></span><span class="shelf-title">${esc(G.title)}</span></a></li>`:""}${X.map(s=>{const k=n(s),num=/^\d/.test(s.id),t=num?s.title.slice(s.id.length).trim():s.title;return`<li><a href="#s=${encodeURIComponent(s.id)}" title="${esc(s.title)}"><span class="cover"><span class="cover-ph" style="--h:${hue[s.id[0]]??0}${num?"":";filter:grayscale(1)"}"><b>${esc(t)}</b><small>${k?`발췌 ${k}건`:""}</small></span></span><span class="shelf-title">${num?esc(s.id)+" ":""}${esc(t)}</span></a></li>`}).join("")}</ul></section>
  <section class="shelf-year"><h2>고대문화 예전 호 <span class="muted">${I.length}권, ${I.reduce((a,d)=>a+d.pages,0).toLocaleString()}면</span></h2><ul class="shelf">${I.map(d=>`<li><a href="#p=${d.no}-1"><span class="cover"><img data-c="p/${d.no}/1.jpg" alt=""><span class="cover-ph" style="--h:224"><b>고대문화 ${d.no}호</b><small>${d.year}</small></span></span><span class="shelf-title">고대문화 ${d.no}호 (${d.year})</span></a></li>`).join("")}</ul></section>`}
+// 계보도: 그림 자료(d/g.bin)도 원문과 같은 열쇠로 잠겨 있다. 파일이 없으면 서재에 나타나지 않는다.
+const treeMap=()=>{const W=G.w,H=G.h,M={},L=[];for(const n of G.nodes){n.w||=184;n.h=30+20*n.s.length+(n.s.length?6:4);M[n.id]=n}
+ const T=(x,y,t,o="")=>`<text x="${x}" y="${y}" ${o}>${esc(t)}</text>`;let g="";
+ for(const[c,a,b,t,x]of G.lanes)g+=`<rect x="${a}" y="560" width="${b-a}" height="${H-570}" fill="var(--${c}b)"/>`+T(x,587,t,`text-anchor="middle" font-size="17" font-weight="700" style="fill:var(--${c})"`);
+ for(const[y,t]of G.years)g+=`<path d="M12 ${y}H${W-12}" stroke="var(--border)" stroke-width="1.5"/>`+T(14,y+30,t,'font-size="20" font-weight="700"');
+ for(const e of G.edges){const a=M[e.a],b=M[e.b],c=`var(--${e.c||b.k})`,x=e.k==="x";let d,lx,ly,p="";
+  if(x||e.side){const q=b.x>a.x?1:-1,x1=a.x+q*a.w/2,x2=b.x-q*b.w/2,y=e.y||a.y;d=`M${x1} ${y}H${x?x2:x2-q*8}`;lx=(x1+x2)/2;ly=y-8;if(!x)p=`M${x2} ${y}l${-q*12} -6v12z`}
+  else{const x1=a.x+(e.ox||0),x2=b.x+(e.dx||0),y1=a.y+a.h/2,y2=b.y-b.h/2-9,m=e.m||(y1+y2)/2,q=x2>x1?1:-1,r=Math.min(10,Math.abs(x2-x1)/2,Math.abs(m-y1),Math.abs(y2-m));
+   d=x1===x2?`M${x1} ${y1}V${y2}`:`M${x1} ${y1}V${m-r}Q${x1} ${m} ${x1+q*r} ${m}H${x2-q*r}Q${x2} ${m} ${x2} ${m+r}V${y2}`;lx=(x1+x2)/2;ly=m+4;p=`M${x2} ${y2+9}l-6 -12h12z`}
+  g+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${x?3.4:2.2}" ${e.k==="d"?'stroke-dasharray="8 5"':x?'stroke-dasharray="1 8" stroke-linecap="round"':""}/>`+(p?`<path d="${p}" fill="${c}"/>`:"");
+  if(e.t)L.push(T(e.lx||lx,e.ly||ly,e.t,`text-anchor="middle" font-size="13.5" font-weight="500" style="stroke:var(--${e.bg||"bg"});stroke-width:6px;paint-order:stroke;stroke-linejoin:round"`))}
+ for(const[y,t]of G.bands)g+=`<rect x="110" y="${y-15}" width="${W-122}" height="30" fill="var(--fg)"/>`+T(126,y+6,t,'font-size="15" font-weight="700" style="fill:var(--bg)"');
+ g+=L.join("");for(const n of G.nodes){const x=n.x-n.w/2,y=n.y-n.h/2;g+=`<g class="nd" data-n="${esc(n.id)}" role="button" tabindex="0" aria-label="${esc(n.t)}"><rect x="${x}" y="${y}" width="${n.w}" height="${n.h}" rx="6" fill="var(--card)" stroke="var(--${n.k})" stroke-width="2.2"/>`+T(n.x,y+23,n.t,`text-anchor="middle" font-size="16" font-weight="700" style="fill:var(--${n.k})"`)+n.s.map((s,i)=>T(n.x,y+45+i*20,s,'text-anchor="middle" font-size="13.5"')).join("")+"</g>"}
+ return`<svg viewBox="0 0 ${W} ${H}" role="group">${g}</svg>`};
+const keyLine=(o,a)=>`<svg viewBox="0 0 44 12" aria-hidden="true"><path d="M0 6H${a?36:44}" stroke="currentColor" ${o}/>${a?'<path d="M44 6l-10-5v10z" fill="currentColor"/>':""}</svg>`;
+let at=null;
+function tree(){const t=$("tree");t.hidden=false;$("status").textContent="";if(!t.firstChild){t.innerHTML=`<a class="back" href="#">${$("back").querySelector("svg").outerHTML}서재</a><h2>${esc(G.title)}</h2>${G.intro.map(p=>`<p>${esc(p)}</p>`).join("")}
+ <div class="keys"><span>${keyLine('stroke-width="2.2"',1)}원문에 적힌 계승·결성·참여</span><span>${keyLine('stroke-width="2.2" stroke-dasharray="7 5"',1)}한 필자의 해석이거나, 원문에 직접 적히지 않은 연결</span><span>${keyLine('stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round"')}대립·비판</span></div>
+ <div class="zoom">${[["0","전체 보기"],[".72","중간"],["1.15","크게"]].map(([z,l])=>`<button class="btn outline sm" type="button" data-z="${z}">${l}</button>`).join("")}</div><div class="map" tabindex="0" aria-label="계보도. 가로세로로 밀어서 볼 수 있습니다">${treeMap()}</div>
+ <h3>발췌만으로는 잇지 못한 곳</h3><ul>${G.gaps.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join("")}</ul>`}
+ if(at){const m=t.querySelector(".map");zoom(at.z);m.scrollLeft=at.x;m.scrollTop=at.y;scrollTo(0,at.w)}else{zoom(".72");const m=t.querySelector(".map");m.scrollTop=0;m.scrollLeft=720/G.w*m.firstChild.clientWidth-m.clientWidth/2;scrollTo(0,0)}}
+function zoom(z){const m=$("tree").querySelector(".map"),s=m.firstChild,w0=s.clientWidth||1,cx=(m.scrollLeft+m.clientWidth/2)/w0,cy=(m.scrollTop+m.clientHeight/2)/w0,w=Math.max(z*G.w,m.clientWidth);s.style.width=w+"px";s.style.height=w*G.h/G.w+"px";m.scrollLeft=cx*w-m.clientWidth/2;m.scrollTop=cy*w-m.clientHeight/2;for(const b of $("tree").querySelectorAll("[data-z]"))b.setAttribute("aria-pressed",b.dataset.z===z)}
+function node(n){$("ndb").innerHTML=`<h2 style="color:var(--${n.k})">${esc(n.t)}<small>${esc(n.d)}</small></h2><p>${esc(n.p)}</p><div class="hl-list">${n.q.map(q=>{const d=I.find(i=>i.no===q.no);return`<div class="hl"><p>${esc(q.t)} <span class="muted small">(${esc(q.c)})</span></p><div class="hl-meta">${d?`<a class="btn ghost sm" href="#p=${q.no}-${q.a+d.offset}">스캔 보기 (${q.no}호 ${q.a}쪽)</a>`:""}<button class="btn ghost sm" type="button" data-copy="${esc(q.t+" ("+q.c+")")}">인용문 복사</button></div></div>`}).join("")}</div>${n.n?`<div class="memo"><p>${esc(n.n)}</p></div>`:""}`;$("nd").showModal();$("nd").scrollTop=0}
+$("tree").onclick=e=>{const z=e.target.closest("[data-z]"),n=e.target.closest(".nd");if(z)zoom(z.dataset.z);if(n)node(G.nodes.find(x=>x.id===n.dataset.n))};
+$("tree").onkeydown=e=>{const n=e.target.closest(".nd");if(n&&(e.key==="Enter"||e.key===" ")){e.preventDefault();node(G.nodes.find(x=>x.id===n.dataset.n))}};
+$("nd").onclick=e=>{if(e.target===$("nd")||e.target.closest(".dialog-close"))$("nd").close();if(e.target.closest("a")){const m=$("tree").querySelector(".map");at={z:$("tree").querySelector('[aria-pressed="true"]').dataset.z,x:m.scrollLeft,y:m.scrollTop,w:scrollY}}};
 function covers(){document.querySelectorAll("[data-c]").forEach(i=>{i.hidden=true;S.img(i.dataset.c).then(s=>{i.src=s;i.hidden=false},()=>{})})}
 document.addEventListener("click",e=>{if(!e.target.closest('[data-act="theme"]'))return;const r=document.documentElement,k=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=k?"light":"dark";try{localStorage.setItem("meiro-theme",r.dataset.theme)}catch{}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const o=b.textContent;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="복사됨"}catch{b.textContent="복사 실패"}setTimeout(()=>b.textContent=o,1500)});
@@ -117,6 +150,7 @@ async function open(s){$("msg").textContent=$("gate").hidden?"":"불러오는 �
  try{const code=fresh||(s.user.user_metadata||{}).ref80s;if(!code)return ask("이 계정에는 아직 열쇠가 없어 열람할 수 없습니다. 주인이라면 이 브라우저에서 ‘80s-reference 처음 열기’ 파일을 한 번 열어 주세요.");
   let km;try{km=await unlock(code)}catch(e){if(/열쇠/.test(e))drop();throw e}const[k,m]=km;if(fresh){try{await auth("user","PUT",{data:{ref80s:fresh}},s.access_token)}catch{throw"열쇠를 계정에 저장하지 못했습니다. 같은 파일로 다시 열어 주세요."}drop()}
  const D=JSON.parse(await new Response(new Blob([m]).stream().pipeThrough(new DecompressionStream("gzip"))).text());key=k;loc=D.loc;
+ try{const r=await fetch("d/g.bin");if(r.ok)G=JSON.parse(await new Response(new Blob([await unseal(k,await r.arrayBuffer(),"genealogy")]).stream().pipeThrough(new DecompressionStream("gzip"))).text())}catch{G=null}
  for(const d of D.index){T[d.no]=D.text[d.no].t;U[d.no]=D.text[d.no].u;N[d.no]=T[d.no].map(norm)}I=D.index;X=D.excerpts;
  for(const c of X)for(const e of c.entries)for(const i of e.items)for(const q of i.quotes)E.push({s:c,e,q,no:i.no,n:norm([q.t,e.title,i.cite,...e.notes].join(" ")).t});
  $("issues").innerHTML=I.map(d=>`<label class="check"><input type="checkbox" value="${d.no}" checked> ${d.no}호(${d.year})</label>`).join("");$("who").textContent=(s.user.user_metadata||{}).nickname||s.user.email||"";$("load").hidden=true;$("gate").hidden=true;$("top").hidden=false;render()}catch(e){ask(typeof e==="string"?e:"자료를 열지 못했습니다. 새로고침해 주세요.")}}
