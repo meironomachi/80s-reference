@@ -94,7 +94,7 @@ function covers(){document.querySelectorAll("[data-c]").forEach(i=>{i.hidden=tru
 document.addEventListener("click",e=>{if(!e.target.closest('[data-act="theme"]'))return;const r=document.documentElement,k=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=k?"light":"dark";try{localStorage.setItem("meiro-theme",r.dataset.theme)}catch{}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const o=b.textContent;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="복사됨"}catch{b.textContent="복사 실패"}setTimeout(()=>b.textContent=o,1500)});
 $("f").onsubmit=e=>{e.preventDefault();const u=new URLSearchParams(),c=[...document.querySelectorAll("#issues input")],s=c.filter(x=>x.checked);u.set("q",$("q").value.trim());if(s.length&&s.length<c.length)u.set("i",s.map(x=>x.value).join(","));if(location.hash==="#"+u)render();else location.hash=u};
-$("more").onclick=more;onhashchange=()=>I.length&&render();
+$("more").onclick=more;onhashchange=()=>/^#k=/.test(location.hash)?location.reload():I.length&&render();
 // 원문은 d/ 아래에 AES-256-GCM으로 암호화되어 있고, 푸는 열쇠는 도현 님의 meiro.kr 계정에만 들어 있다.
 // 다른 계정으로 로그인하면 열쇠가 없어 열리지 않는다. anon 키는 공개되는 키다.
 const AUTH="https://eonixnwmqpiktmcaeznf.supabase.co/auth/v1/",ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvbml4bndtcXBpa3RtY2Flem5mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3MjU3OTMsImV4cCI6MjEwODMwMTc5M30.2N_5RvUGwQUrBYEwq2EvuAoYTqa8faA9bWf2ZdDmB2U",SLOT="ref80s-session",enc=s=>new TextEncoder().encode(s);let key,loc,urls=new Map();
@@ -108,12 +108,14 @@ const S={img(p){if(!urls.has(p)){const j=(async()=>{const[,no,n]=p.match(/^p\/(\
  return URL.createObjectURL(new Blob([await unseal(key,b,`p/${no}/${n}`)],{type:"image/jpeg"}))})();j.catch(()=>urls.delete(p));urls.set(p,j)}return urls.get(p)}};
 function ask(m){$("load").hidden=true;$("gate").hidden=false;$("msg").textContent=m||""}
 // 처음 한 번만: 주소 끝 #k=열쇠 로 열고 로그인하면 열쇠를 그 계정에 넣는다. # 뒤는 서버로 전송되지 않는다.
-let fresh=(/^#k=([A-Za-z2-7-]+)$/.exec(location.hash)||[])[1];if(fresh)history.replaceState(null,"",location.pathname);
+// 저장이 끝나기 전에 새로고침해도 잃지 않도록 이 탭에만 잠시 두었다가 지운다.
+const HOLD="ref80s-once";let fresh=(/^#k=([A-Za-z2-7-]+)$/.exec(location.hash)||[])[1];if(fresh){sessionStorage.setItem(HOLD,fresh);history.replaceState(null,"",location.pathname)}else fresh=sessionStorage.getItem(HOLD);
+const drop=()=>{fresh=null;sessionStorage.removeItem(HOLD)};
 async function unlock(code){let b;try{const r=await fetch("d/00.bin");if(!r.ok)throw 0;b=await r.arrayBuffer()}catch{throw"자료를 내려받지 못했습니다. 잠시 뒤 다시 시도해 주세요."}
  try{const k=await derive(code);return[k,await unseal(k,b,"main")]}catch{throw"열쇠가 맞지 않아 자료를 풀지 못했습니다."}}
 async function open(s){$("msg").textContent=$("gate").hidden?"":"불러오는 중";localStorage.setItem(SLOT,s.refresh_token);
- try{const code=fresh||(s.user.user_metadata||{}).ref80s;if(!code)return ask("이 계정에는 열람 권한이 없습니다.");
-  const[k,m]=await unlock(code);if(fresh){try{await auth("user","PUT",{data:{ref80s:fresh}},s.access_token)}catch{throw"열쇠를 계정에 저장하지 못했습니다. 같은 파일로 다시 열어 주세요."}fresh=null}
+ try{const code=fresh||(s.user.user_metadata||{}).ref80s;if(!code)return ask("이 계정에는 아직 열쇠가 없어 열람할 수 없습니다. 주인이라면 이 브라우저에서 ‘80s-reference 처음 열기’ 파일을 한 번 열어 주세요.");
+  let km;try{km=await unlock(code)}catch(e){if(/열쇠/.test(e))drop();throw e}const[k,m]=km;if(fresh){try{await auth("user","PUT",{data:{ref80s:fresh}},s.access_token)}catch{throw"열쇠를 계정에 저장하지 못했습니다. 같은 파일로 다시 열어 주세요."}drop()}
  const D=JSON.parse(await new Response(new Blob([m]).stream().pipeThrough(new DecompressionStream("gzip"))).text());key=k;loc=D.loc;
  for(const d of D.index){T[d.no]=D.text[d.no].t;U[d.no]=D.text[d.no].u;N[d.no]=T[d.no].map(norm)}I=D.index;X=D.excerpts;
  for(const c of X)for(const e of c.entries)for(const i of e.items)for(const q of i.quotes)E.push({s:c,e,q,no:i.no,n:norm([q.t,e.title,i.cite,...e.notes].join(" ")).t});
@@ -121,7 +123,7 @@ async function open(s){$("msg").textContent=$("gate").hidden?"":"불러오는 �
 $("login").onsubmit=async e=>{e.preventDefault();$("msg").textContent="로그인하는 중";const p=$("pw").value;$("pw").value="";let s;
  try{s=await auth("token?grant_type=password","POST",{email:$("em").value.trim(),password:p})}catch(x){return ask(x===400?"로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.":"로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.")}open(s)};
 $("out").onclick=()=>{localStorage.removeItem(SLOT);location.replace(location.pathname)};
-if(!isSecureContext)location.replace(location.href.replace(/^http:/,"https:"));else{const t=localStorage.getItem(SLOT);if(!t||fresh)ask(fresh?"처음 한 번만 로그인하면 이 계정에 열쇠가 저장됩니다.":"");else try{open(await auth("token?grant_type=refresh_token","POST",{refresh_token:t}))}catch(x){if(x===400||x===401||x===403)localStorage.removeItem(SLOT);ask("다시 로그인해 주세요.")}}
+if(!isSecureContext)location.replace(location.href.replace(/^http:/,"https:"));else{const t=localStorage.getItem(SLOT);if(!t)ask(fresh?"처음 한 번만 로그인하면 이 계정에 열쇠가 저장됩니다.":"");else try{open(await auth("token?grant_type=refresh_token","POST",{refresh_token:t}))}catch(x){if(x===400||x===401||x===403)localStorage.removeItem(SLOT);ask("다시 로그인해 주세요.")}}
 </script>
 </body>
 </html>
